@@ -254,13 +254,13 @@ export function PinGate({ children }: { children: React.ReactNode }) {
 
   const initApp = async () => {
     // Local development only: production builds ignore ?preview=true.
-    const urlPreview =
-      import.meta.env.DEV &&
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("preview");
+    const params =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const urlPreview = import.meta.env.DEV && params?.get("preview");
     if (urlPreview === "true") {
-      pinStorage.setSlot("a");
-      pinStorage.setName("Sean");
+      const previewSlot = params?.get("slot") === "b" ? "b" : "a";
+      pinStorage.setSlot(previewSlot);
+      pinStorage.setName(previewSlot === "a" ? "Sean" : "Aya");
       pinStorage.setRel("cdb0c647-18fe-4e07-9d90-66b83298bc47");
       setStage("unlocked");
       return;

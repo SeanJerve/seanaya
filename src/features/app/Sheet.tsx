@@ -40,10 +40,12 @@ function useIsWide() {
 export function Sheet({
   open,
   title,
+  zIndexClass = "z-40",
   children,
 }: {
   open: boolean;
   title: string;
+  zIndexClass?: string;
   children: React.ReactNode;
 }) {
   const { closeSheet } = useAppStore();
@@ -120,7 +122,7 @@ export function Sheet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={closeSheet}
-          className="fixed inset-0 z-40 flex items-end justify-center bg-[#1f2a5c]/20 backdrop-blur-[3px] sm:items-center sm:p-6"
+          className={`fixed inset-0 ${zIndexClass} flex items-end justify-center bg-[#1f2a5c]/20 backdrop-blur-[3px] sm:items-center sm:p-6`}
         >
           <motion.div
             key="sheet"

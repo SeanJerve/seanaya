@@ -11,11 +11,16 @@ import {
 } from "date-fns";
 import { animate, motion, useAnimationControls, useReducedMotion } from "framer-motion";
 import { useAppStore } from "@/features/app/store";
-import { Plus, Heart, SquarePen, MapPin, ArrowRight } from "lucide-react";
+import { Plus, Heart, SquarePen, MapPin, ArrowRight, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { useUser } from "@/hooks/useUser";
 import { useLongPress } from "@/hooks/useLongPress";
 import { useCoupleLocations, useCoupleNames } from "@/hooks/useCouple";
+import {
+  resolveChapterLetter,
+  slotToAuthor,
+  useMonthsaryLetters,
+} from "@/features/monthsary/useMonthsaryLetters";
 import { LongPressModal } from "@/components/ui/LongPressModal";
 import { burstHearts } from "@/components/seanaya/HeartBurst";
 import { ChristmasLightsBar } from "@/components/christmas/ChristmasLightsBar";
@@ -42,11 +47,13 @@ export function HomeView({
   relationshipId: string;
   anniversary: string | null;
 }) {
-  const { openSheet, setTab, openMonthsary } = useAppStore();
+  const { openSheet, setTab, openMonthsary, openMonthsaryComposer } = useAppStore();
   const christmas = useChristmasTheme();
   const { user } = useUser();
   const qc = useQueryClient();
-  const { me, partner } = useCoupleNames();
+  const { me, partner, slot } = useCoupleNames();
+  const viewerAuthor = slotToAuthor(slot);
+  const { data: monthsaryLetters = [] } = useMonthsaryLetters(relationshipId);
   const loc = useCoupleLocations(relationshipId);
   const myCity =
     loc.mine?.city ??
@@ -137,6 +144,17 @@ export function HomeView({
     (thisMonthsary.getFullYear() - start.getFullYear()) * 12 +
       (thisMonthsary.getMonth() - start.getMonth()),
   );
+  const myCurrentLetter = useMemo(
+    () =>
+      resolveChapterLetter({
+        letters: monthsaryLetters,
+        chapterNumber: currentMonthsaryNumber,
+        author: viewerAuthor,
+        viewerAuthor,
+        recipientName: partner,
+      }),
+    [monthsaryLetters, currentMonthsaryNumber, viewerAuthor, partner],
+  );
   const upcoming = nextEvent
     ? {
         date: new Date(nextEvent.starts_at),
@@ -185,9 +203,17 @@ export function HomeView({
       )}
 
       {isMonthsaryToday && (
-        <button
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => openMonthsary(currentMonthsaryNumber)}
-          className="sn-card relative mb-[18px] flex w-full items-center justify-between gap-4 overflow-visible p-5 pt-6 text-left sm:px-7"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openMonthsary(currentMonthsaryNumber);
+            }
+          }}
+          className="sn-card relative mb-[18px] flex w-full cursor-pointer flex-col gap-3.5 overflow-visible p-5 pt-6 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7"
         >
           {christmas.active && <SnowCap variant="wide" />}
           {christmas.active && (
@@ -195,17 +221,44 @@ export function HomeView({
           )}
           <div className="relative z-10 min-w-0">
             <div className="font-serif text-[22px] font-semibold leading-snug text-sn-navy">
-              Happy {ordinal(currentMonthsaryNumber)} monthsary, {partner}
+              Happy {ordinal(currentMonthsaryNumber)} monthsary, {me}
             </div>
             <p className="mt-0.5 text-[14.5px] text-sn-muted">
-              Our {currentMonthsaryNumber}-month story is ready.
+              {!myCurrentLetter
+                ? `Our ${currentMonthsaryNumber}-month story is ready. Write your letter for ${partner}.`
+                : !myCurrentLetter.is_published
+                  ? `Our ${currentMonthsaryNumber}-month story is ready. Your draft for ${partner} is saved.`
+                  : `Our ${currentMonthsaryNumber}-month story is ready.`}
             </p>
           </div>
-          <span className="sn-pill relative z-10 h-10 shrink-0 overflow-visible px-5 text-[14px]">
-            {christmas.active && <SnowCap variant="button" />}
-            Open story
-          </span>
-        </button>
+          <div className="relative z-10 flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openMonthsaryComposer(currentMonthsaryNumber);
+              }}
+              aria-label={
+                myCurrentLetter
+                  ? `Edit your letter for ${partner}`
+                  : `Write your letter for ${partner}`
+              }
+              title={
+                myCurrentLetter
+                  ? `Edit your letter for ${partner}`
+                  : `Write your letter for ${partner}`
+              }
+              className="sn-pill h-10 shrink-0 px-3.5 text-[13.5px]"
+            >
+              <PenLine size={14} strokeWidth={1.9} />
+              <span>{myCurrentLetter ? "Edit letter" : "Write letter"}</span>
+            </button>
+            <span className="sn-pill relative h-10 shrink-0 overflow-visible px-5 text-[14px]">
+              {christmas.active && <SnowCap variant="button" />}
+              Open story
+            </span>
+          </div>
+        </div>
       )}
 
       <div className="grid gap-y-12 pt-4 lg:grid-cols-[minmax(0,1.225fr)_minmax(0,1fr)] lg:gap-x-16 lg:gap-y-14 lg:pt-8">

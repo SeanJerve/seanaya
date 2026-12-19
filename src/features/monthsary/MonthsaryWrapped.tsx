@@ -5,9 +5,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAppStore } from "@/features/app/store";
 import { useCoupleNames } from "@/hooks/useCouple";
 import { useRelationship } from "@/hooks/useRelationship";
-import { X, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, RotateCcw, ChevronLeft, ChevronRight, PenLine, Lock } from "lucide-react";
 import { format } from "date-fns";
-import { getMonthsaryDetails, getOrdinal } from "./monthsary-utils";
+import { getMonthsaryDetails } from "./monthsary-utils";
+import {
+  partnerAuthorOf,
+  resolveChapterLetter,
+  slotToAuthor,
+  useMonthsaryLetters,
+} from "./useMonthsaryLetters";
 import { isDecemberChapter } from "@/lib/seasonal-utils";
 import { ChristmasSnowCanvas } from "@/components/christmas/ChristmasSnowCanvas";
 import { ChristmasLightsBar } from "@/components/christmas/ChristmasLightsBar";
@@ -179,48 +185,30 @@ function BackgroundSparkles() {
   );
 }
 
-function getChapterLetter(
-  monthNum: number,
-  ordinal: string,
-  monthWord: string,
-  daysTogether: number,
-  nameB: string,
-): string {
-  if (monthNum === 3) {
-    return `Happy 3rd monthsary! Thank you for three wonderful months of joy, sweetness and comfort. Even through the distance, you always make me feel like the happiest boy. Here's to endless more months, more memories, more stickers, and a lifetime together. I love you so much!`;
-  }
-  if (monthNum === 5) {
-    return `Happy 5th monthsary, ${nameB}. 5 months together, and even through all the misunderstandings and fights we've had along the way, we always find our way back to each other. Thank you for staying patient with me, for never giving up on us, and for making every single day worth it. No matter the distance or the rough days, I'll always keep choosing you. I love you so much!`;
-  }
-  if (monthNum === 6) {
-    return `Happy 6th monthsary, ${nameB}, and merry first Christmas together. Six months and half a year of us, and I still feel so lucky that I get to spend all of it with you. Thank you for every quiet day, every laugh, every little memory we have kept here, and for staying by my side through all the ups and downs. Celebrating this season with you makes everything feel warmer, even from afar. Here is to many more months and Christmases together. I love you so much!`;
-  }
-  if (monthNum >= 12 && monthNum % 12 === 0) {
-    const years = Math.floor(monthNum / 12);
-    return `Happy ${getOrdinal(years)} anniversary (${ordinal} monthsary), ${nameB}! ${daysTogether} days of us, and every season we've walked through has only made me love you deeper. Thank you for every memory, every hug, and for being my forever home.`;
-  }
-  return `Happy ${ordinal} monthsary! Thank you for ${monthWord} wonderful ${
-    monthNum === 1 ? "month" : "months"
-  } together of warmth, sweetness, and comfort. Even through the distance, you always make me feel like the happiest boy. Here's to endless more months, more memories, and a lifetime together. I love you so much!`;
-}
-
 export function MonthsaryWrapped({ relationshipId }: { relationshipId: string }) {
-  const { isMonthsaryOpen, monthsaryMonthOverride, closeMonthsary } = useAppStore();
+  const { isMonthsaryOpen, monthsaryMonthOverride, closeMonthsary, openMonthsaryComposer } =
+    useAppStore();
   const couple = useCoupleNames();
   const nameA = couple.slot === "a" ? couple.me : couple.partner;
   const nameB = couple.slot === "a" ? couple.partner : couple.me;
+  const viewerAuthor = slotToAuthor(couple.slot);
+  const partnerAuthor = partnerAuthorOf(viewerAuthor);
   const { data: rel } = useRelationship();
   const startISO = rel?.anniversary || "2026-06-19";
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [perspective, setPerspective] = useState<"for-me" | "from-me">("for-me");
 
   useEffect(() => {
     if (isMonthsaryOpen) {
       setSelectedChapter(monthsaryMonthOverride ?? null);
       setCurrentSlide(0);
+      setPerspective("for-me");
     }
   }, [isMonthsaryOpen, monthsaryMonthOverride]);
+
+  const { data: monthsaryLetters = [] } = useMonthsaryLetters(relationshipId);
 
   const details = useMemo(
     () => getMonthsaryDetails(selectedChapter ?? monthsaryMonthOverride, startISO),
@@ -239,6 +227,39 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
     daysTogether,
   } = details;
   const isChristmasChapter = isDecemberChapter(activeMonth, startISO);
+
+  // Two-way perspective resolution:
+  // "for-me"  -> letter written by partnerAuthor for viewerAuthor (default)
+  // "from-me" -> preview of letter written by viewerAuthor for partnerAuthor
+  const storyAuthor = perspective === "for-me" ? partnerAuthor : viewerAuthor;
+  const storyAuthorName = perspective === "for-me" ? couple.partner : couple.me;
+  const storyRecipientName = perspective === "for-me" ? couple.me : couple.partner;
+
+  const activeLetter = useMemo(
+    () =>
+      resolveChapterLetter({
+        letters: monthsaryLetters,
+        chapterNumber: activeMonth,
+        author: storyAuthor,
+        viewerAuthor,
+        recipientName: storyRecipientName,
+      }),
+    [monthsaryLetters, activeMonth, storyAuthor, viewerAuthor, storyRecipientName],
+  );
+
+  const myOwnLetterForChapter = useMemo(
+    () =>
+      resolveChapterLetter({
+        letters: monthsaryLetters,
+        chapterNumber: activeMonth,
+        author: viewerAuthor,
+        viewerAuthor,
+        recipientName: couple.partner,
+      }),
+    [monthsaryLetters, activeMonth, viewerAuthor, couple.partner],
+  );
+
+  const partnerPossessive = partnerAuthor === "aya" ? "her" : "his";
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -711,8 +732,8 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
               );
             })}
           </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0" onClick={(e) => e.stopPropagation()}>
               <span className="sn-label whitespace-nowrap">
                 {ordinal} monthsary
                 <span className="hidden sm:inline"> · {milestoneShortDate}</span>
@@ -746,6 +767,39 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                   </button>
                 </div>
               )}
+              {/* Subtle two-way perspective switcher: For me / From me */}
+              <div
+                role="tablist"
+                aria-label="Story perspective"
+                className="inline-flex items-center rounded-full border border-white/75 bg-white/55 p-0.5 text-[11px] font-semibold text-sn-navy backdrop-blur-sm"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={perspective === "for-me"}
+                  onClick={() => setPerspective("for-me")}
+                  className={`rounded-full px-2 py-0.5 transition ${
+                    perspective === "for-me"
+                      ? "bg-white text-sn-navy shadow-2xs"
+                      : "text-sn-navy/65 hover:text-sn-navy"
+                  }`}
+                >
+                  For me
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={perspective === "from-me"}
+                  onClick={() => setPerspective("from-me")}
+                  className={`rounded-full px-2 py-0.5 transition ${
+                    perspective === "from-me"
+                      ? "bg-white text-sn-navy shadow-2xs"
+                      : "text-sn-navy/65 hover:text-sn-navy"
+                  }`}
+                >
+                  From me
+                </button>
+              </div>
             </div>
             <button
               onClick={(e) => {
@@ -753,7 +807,7 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                 closeMonthsary();
               }}
               aria-label="Close"
-              className="sn-pill sn-icon-btn h-10 w-10"
+              className="sn-pill sn-icon-btn h-10 w-10 shrink-0"
             >
               <X size={17} strokeWidth={2} />
             </button>
@@ -764,7 +818,7 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
         <div className="relative z-20 mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col items-center justify-center px-6 text-center">
           <AnimatePresence mode="wait">
             {currentSlide === 0 && (
-              <motion.div key={`s0-${activeMonth}`} {...slideMotion} className="flex w-full flex-col items-center">
+              <motion.div key={`s0-${activeMonth}-${perspective}`} {...slideMotion} className="flex w-full flex-col items-center">
                 {isChristmasChapter && (
                   <motion.div
                     initial={{ opacity: 0, y: -6 }}
@@ -783,7 +837,7 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                   animate="visible"
                   className={`${title} flex flex-wrap justify-center`}
                 >
-                  {`Happy ${ordinal} monthsary, ${nameB}`.split(" ").map((word, wi) => (
+                  {`Happy ${ordinal} monthsary, ${storyRecipientName}`.split(" ").map((word, wi) => (
                     <span key={wi} className="mr-2.5 inline-block whitespace-nowrap">
                       {Array.from(word).map((ch, ci) => (
                         <motion.span key={ci} variants={letterVariants} className="inline-block">
@@ -799,7 +853,8 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                   transition={{ delay: 0.4, duration: 0.5 }}
                   className="sn-hand mt-2 text-[22px] text-sn-ink"
                 >
-                  {monthWord} {activeMonth === 1 ? "month" : "months"} of us
+                  {activeLetter?.subtitle ||
+                    `${monthWord} ${activeMonth === 1 ? "month" : "months"} of us`}
                 </motion.p>
                 <motion.div
                   initial={{ scale: 0.85, opacity: 0 }}
@@ -934,7 +989,7 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                   })}
                 </div>
                 <p className="sn-hand mt-8 max-w-[440px] text-[20px] leading-snug text-sn-ink">
-                  {memoriesCaption}
+                  {activeLetter?.memory_caption || memoriesCaption}
                 </p>
               </motion.div>
             )}
@@ -1040,7 +1095,7 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
             )}
 
             {currentSlide === 5 && (
-              <motion.div key={`s5-${activeMonth}`} {...slideMotion} className="flex w-full flex-col items-center">
+              <motion.div key={`s5-${activeMonth}-${perspective}`} {...slideMotion} className="flex w-full flex-col items-center">
                 <h2 className={title}>
                   {nameA} &amp; {nameB}
                 </h2>
@@ -1060,8 +1115,10 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                     </div>
                   ))}
                 </div>
-                {/* The letter: the one thing on paper */}
+
+                {/* The letter: dynamic two-way keepsake paper card or warm empty state */}
                 <div
+                  onClick={(e) => e.stopPropagation()}
                   className={`sn-card relative mt-8 w-full rotate-[-0.6deg] overflow-visible p-6 pt-7 text-left ${
                     isChristmasChapter
                       ? "shadow-[0_18px_40px_-18px_rgba(246,211,139,0.55),var(--shadow-panel)]"
@@ -1075,12 +1132,105 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                       <CandyCaneIcon className="pointer-events-none absolute -top-6 right-3 z-20 h-14 w-11 rotate-[12deg]" />
                     </>
                   )}
-                  <p className="font-serif text-[20px] font-semibold text-sn-navy">Dearest {nameB},</p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-sn-ink">
-                    {getChapterLetter(activeMonth, ordinal, monthWord, daysTogether, nameB)}
-                  </p>
-                  <p className="sn-hand mt-3 text-right text-[22px] text-sn-navy">Forever yours, {nameA}</p>
+
+                  {activeLetter ? (
+                    <>
+                      {perspective === "from-me" && (
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-sn-muted">
+                            {!activeLetter.is_published && <Lock size={12} />}
+                            {!activeLetter.is_published
+                              ? "Private draft (only you can see this)"
+                              : `Your sealed letter to ${couple.partner}`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openMonthsaryComposer(activeMonth)}
+                            className="sn-pill h-8 px-3 text-[12.5px]"
+                          >
+                            <PenLine size={13} strokeWidth={1.9} />
+                            Edit my letter
+                          </button>
+                        </div>
+                      )}
+                      <p className="font-serif text-[20px] font-semibold text-sn-navy">
+                        {activeLetter.greeting || `Dearest ${storyRecipientName},`}
+                      </p>
+                      <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-sn-ink">
+                        {activeLetter.letter_body}
+                      </p>
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        {perspective === "for-me" ? (
+                          <button
+                            type="button"
+                            onClick={() => openMonthsaryComposer(activeMonth)}
+                            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-sn-muted transition hover:text-sn-navy"
+                          >
+                            <PenLine size={13} strokeWidth={1.9} />
+                            {myOwnLetterForChapter
+                              ? `Edit my letter to ${couple.partner}`
+                              : `Write for ${couple.partner}`}
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                        <p className="sn-hand text-right text-[22px] text-sn-navy">
+                          Forever yours, {storyAuthorName}
+                        </p>
+                      </div>
+                    </>
+                  ) : perspective === "for-me" ? (
+                    <div className="py-2 text-center">
+                      <p className="font-serif text-[21px] font-semibold leading-snug text-sn-navy">
+                        {couple.partner} hasn&apos;t sealed {partnerPossessive} {ordinal} monthsary letter for you yet.
+                      </p>
+                      <p className="mt-2 text-[14.5px] leading-relaxed text-sn-muted">
+                        Check back soon. When {couple.partner} seals it, it will appear right here on this page.
+                      </p>
+                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                        {myOwnLetterForChapter && (
+                          <button
+                            type="button"
+                            onClick={() => setPerspective("from-me")}
+                            className="sn-pill h-10 px-4 text-[13.5px]"
+                          >
+                            Preview your letter to {couple.partner}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openMonthsaryComposer(activeMonth)}
+                          className="sn-pill sn-active h-10 px-4 text-[13.5px]"
+                        >
+                          <PenLine size={14} strokeWidth={1.9} />
+                          {myOwnLetterForChapter
+                            ? `Edit your letter to ${couple.partner}`
+                            : `Write your letter for ${couple.partner}`}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-2 text-center">
+                      <p className="font-serif text-[21px] font-semibold leading-snug text-sn-navy">
+                        You haven&apos;t written your {ordinal} monthsary letter for {couple.partner} yet.
+                      </p>
+                      <p className="mt-2 text-[14.5px] leading-relaxed text-sn-muted">
+                        Save a private draft anytime, then seal it when you are ready for {couple.partner} to read it.
+                      </p>
+                      <div className="mt-5 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => openMonthsaryComposer(activeMonth)}
+                          className="sn-pill sn-active h-10 px-5 text-[14px]"
+                        >
+                          <PenLine size={14} strokeWidth={1.9} />
+                          Write your letter for {couple.partner}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
+
                 <div className="mt-6 flex w-full gap-2.5" onClick={(e) => e.stopPropagation()}>
                   <button onClick={handleRestart} className="sn-pill h-12 flex-1 text-[15px]">
                     <RotateCcw size={16} strokeWidth={1.9} />

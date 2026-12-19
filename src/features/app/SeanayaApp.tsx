@@ -26,6 +26,8 @@ import { AddSongSheet } from "@/features/sheets/AddSongSheet";
 import { SettingsSheet } from "@/features/sheets/SettingsSheet";
 import { NotificationsSheet } from "@/features/sheets/NotificationsSheet";
 import { AddStickerSheet } from "@/features/sheets/AddStickerSheet";
+import { MonthsaryComposerSheet } from "@/features/sheets/MonthsaryComposerSheet";
+import { useCoupleNames } from "@/hooks/useCouple";
 import { HugOverlay } from "@/features/panels/HugOverlay";
 import { WorkInProgress, LOCK_PARTNER_B } from "./WorkInProgress";
 import { useUser } from "@/hooks/useUser";
@@ -116,6 +118,7 @@ function Inner() {
   const { data: rel, isLoading, isError, refetch } = useRelationship();
   const { user } = useUser();
   const { tab, sheet, isMonthsaryOpen } = useAppStore();
+  const { partner } = useCoupleNames();
   const christmas = useChristmasTheme();
   const qc = useQueryClient();
 
@@ -265,6 +268,18 @@ function Inner() {
           qc.invalidateQueries({ queryKey: ["recent-partner-action"] });
         },
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "monthsary_letters",
+          filter: `relationship_id=eq.${currentRelId}`,
+        },
+        () => {
+          qc.invalidateQueries({ queryKey: ["monthsary-letters", currentRelId] });
+        },
+      )
       .subscribe();
 
     return () => {
@@ -307,6 +322,13 @@ function Inner() {
     return (
       <div className="min-h-[100dvh] w-full seanaya-bg">
         <MonthsaryWrapped relationshipId={activeRelId} />
+        <Sheet
+          open={sheet === "monthsary-composer"}
+          title={`Letter for ${partner}`}
+          zIndexClass="z-[60]"
+        >
+          <MonthsaryComposerSheet relationshipId={activeRelId} />
+        </Sheet>
       </div>
     );
   }
@@ -442,6 +464,13 @@ function Inner() {
       </Sheet>
       <Sheet open={sheet === "add-sticker"} title="New sticker">
         <AddStickerSheet relationshipId={relId} />
+      </Sheet>
+      <Sheet
+        open={sheet === "monthsary-composer"}
+        title={`Letter for ${partner}`}
+        zIndexClass="z-[60]"
+      >
+        <MonthsaryComposerSheet relationshipId={relId} />
       </Sheet>
 
       <HugOverlay relationshipId={relId} />

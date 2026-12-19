@@ -10,6 +10,7 @@ export type SheetKey =
   | "settings"
   | "notifications"
   | "add-sticker"
+  | "monthsary-composer"
   | null;
 
 export type ConfirmOptions = {
@@ -29,6 +30,7 @@ type State = {
   isPetVisible: boolean;
   isMonthsaryOpen: boolean;
   monthsaryMonthOverride: number | null;
+  monthsaryComposerChapter: number | null;
 };
 
 const getLocalPetIds = () => {
@@ -48,6 +50,7 @@ let state: State = {
   isPetVisible: getLocalPetVisible(),
   isMonthsaryOpen: false, // Opens after password unlock once
   monthsaryMonthOverride: null,
+  monthsaryComposerChapter: null,
 };
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
@@ -70,11 +73,20 @@ export function useAppStore() {
     isPetVisible: s.isPetVisible,
     isMonthsaryOpen: s.isMonthsaryOpen,
     monthsaryMonthOverride: s.monthsaryMonthOverride,
+    monthsaryComposerChapter: s.monthsaryComposerChapter,
     openMonthsary: (monthOverride?: number | null) => {
       state = {
         ...state,
         isMonthsaryOpen: true,
         monthsaryMonthOverride: typeof monthOverride === "number" ? monthOverride : null,
+      };
+      emit();
+    },
+    openMonthsaryComposer: (chapterNumber?: number | null) => {
+      state = {
+        ...state,
+        sheet: "monthsary-composer",
+        monthsaryComposerChapter: typeof chapterNumber === "number" ? chapterNumber : null,
       };
       emit();
     },
