@@ -8,6 +8,8 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { uploadImage } from "@/lib/storage";
 import { useLongPress } from "@/hooks/useLongPress";
 import { LongPressModal } from "@/components/ui/LongPressModal";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 
 type Pet = {
   id: string;
@@ -28,6 +30,7 @@ export function PetView({ relationshipId }: { relationshipId: string }) {
     setActiveRoamingPetIds,
     setIsPetVisible,
   } = useAppStore();
+  const christmas = useChristmasTheme();
   const qc = useQueryClient();
   const [petName, setPetName] = useState("");
   const [birthday, setBirthday] = useState("");
@@ -378,7 +381,7 @@ export function PetView({ relationshipId }: { relationshipId: string }) {
           </div>
         ) : (
           <ul className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {pets.map((p) => {
+            {pets.map((p, idx) => {
               const ageInDays = p.birthday
                 ? Math.max(0, differenceInCalendarDays(new Date(), parseISO(p.birthday)))
                 : null;
@@ -389,8 +392,14 @@ export function PetView({ relationshipId }: { relationshipId: string }) {
               return (
                 <li
                   key={p.id}
-                  className="sn-card flex min-w-0 flex-col items-center gap-1.5 p-3 text-center"
+                  className="sn-card relative flex min-w-0 flex-col items-center gap-1.5 overflow-visible p-3 text-center"
                 >
+                  {christmas.active && (
+                    <SnowCap
+                      variant={idx % 2 === 0 ? "corner-left" : "corner-right"}
+                      className="-top-[5px] h-[14px] w-[52%]"
+                    />
+                  )}
                   <div className="flex h-14 w-14 shrink-0 select-none items-center justify-center overflow-hidden rounded-full border border-white/50 bg-white/60 text-foreground/45 shadow-inner">
                     {hasFace ? (
                       <img src={p.photos[0]} alt="" className="h-full w-full object-cover" />
@@ -452,8 +461,9 @@ export function PetView({ relationshipId }: { relationshipId: string }) {
       {/* ── Welcome Cat FAB bottom right ── */}
       <button
         {...longPressProps}
-        className="sn-fab-dock sn-pill h-12 px-5 text-[15px]"
+        className="sn-fab-dock sn-pill h-12 overflow-visible px-5 text-[15px]"
       >
+        {christmas.active && <SnowCap variant="button" />}
         <Plus size={16} /> Welcome Cat
       </button>
 

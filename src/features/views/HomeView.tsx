@@ -18,6 +18,15 @@ import { useLongPress } from "@/hooks/useLongPress";
 import { useCoupleLocations, useCoupleNames } from "@/hooks/useCouple";
 import { LongPressModal } from "@/components/ui/LongPressModal";
 import { burstHearts } from "@/components/seanaya/HeartBurst";
+import { ChristmasLightsBar } from "@/components/christmas/ChristmasLightsBar";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import {
+  ChristmasStockingIcon,
+  EditorialSantaHat,
+  GoldenJingleBells,
+} from "@/components/christmas/ChristmasStickers";
+import { SnowflakeCatPlay } from "@/components/christmas/SnowflakeCatPlay";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 import { ART, Bow, ChibiTile, HeartRibbon, Polaroid, chibiFor } from "@/components/seanaya/art";
 
 const ordinal = (n: number) => {
@@ -34,6 +43,7 @@ export function HomeView({
   anniversary: string | null;
 }) {
   const { openSheet, setTab, openMonthsary } = useAppStore();
+  const christmas = useChristmasTheme();
   const { user } = useUser();
   const qc = useQueryClient();
   const { me, partner } = useCoupleNames();
@@ -167,21 +177,34 @@ export function HomeView({
   const longPressProps = useLongPress({ onLongPress: () => setShowGuide(true), onClick: () => {} });
 
   return (
-    <div className="relative mx-auto w-full max-w-[640px] px-4 pb-32 pt-5 sm:px-6 lg:max-w-[1186px] lg:pt-4">
+    <div className="relative mx-auto w-full max-w-[640px] px-4 pb-32 pt-3 sm:px-6 lg:max-w-[1186px] lg:pt-2">
+      {christmas.active && (
+        <div className="-mx-2 mb-6 sm:-mx-4 sm:mb-7">
+          <ChristmasLightsBar />
+        </div>
+      )}
+
       {isMonthsaryToday && (
         <button
           onClick={() => openMonthsary(currentMonthsaryNumber)}
-          className="sn-card mb-[18px] flex w-full items-center justify-between gap-4 p-5 text-left sm:px-7"
+          className="sn-card relative mb-[18px] flex w-full items-center justify-between gap-4 overflow-visible p-5 pt-6 text-left sm:px-7"
         >
-          <div>
-            <div className="font-serif text-[22px] font-semibold text-sn-navy">
+          {christmas.active && <SnowCap variant="wide" />}
+          {christmas.active && (
+            <ChristmasStockingIcon className="pointer-events-none absolute -top-6 right-5 z-20 h-14 w-12 rotate-[8deg]" />
+          )}
+          <div className="relative z-10 min-w-0">
+            <div className="font-serif text-[22px] font-semibold leading-snug text-sn-navy">
               Happy {ordinal(currentMonthsaryNumber)} monthsary, {partner}
             </div>
             <p className="mt-0.5 text-[14.5px] text-sn-muted">
               Our {currentMonthsaryNumber}-month story is ready.
             </p>
           </div>
-          <span className="sn-pill h-10 shrink-0 px-5 text-[14px]">Open story</span>
+          <span className="sn-pill relative z-10 h-10 shrink-0 overflow-visible px-5 text-[14px]">
+            {christmas.active && <SnowCap variant="button" />}
+            Open story
+          </span>
         </button>
       )}
 
@@ -189,14 +212,14 @@ export function HomeView({
         {/* ───── Postcard: the two of you ───── */}
         <section className="@container flex flex-col justify-between gap-6">
           <div className="relative grid grid-cols-2 items-center gap-4 @min-[570px]:flex @min-[570px]:justify-between">
-            <Person side="left" name={me} city={myCity} portrait={chibiFor(me)} />
+            <Person side="left" name={me} city={myCity} portrait={chibiFor(me)} santaHat={christmas.active} />
             <div
               aria-hidden
               className="pointer-events-none absolute left-1/2 top-[30px] w-[30%] -translate-x-1/2 @min-[570px]:top-1/2 @min-[570px]:w-[26%] @min-[570px]:-translate-y-[60%]"
             >
               <HeartRibbon className="w-full" />
             </div>
-            <Person side="right" name={partner} city={partnerCity} portrait={chibiFor(partner)} />
+            <Person side="right" name={partner} city={partnerCity} portrait={chibiFor(partner)} santaHat={christmas.active} />
             {loc.distanceKm !== null && (
               <div className="col-span-2 -mt-1 text-center text-[14px] text-[#545e88] tabular-nums @min-[570px]:absolute @min-[570px]:left-1/2 @min-[570px]:top-1/2 @min-[570px]:mt-0 @min-[570px]:-translate-x-1/2 @min-[570px]:translate-y-[2px]">
                 {loc.distanceKm.toLocaleString()} km apart
@@ -213,22 +236,25 @@ export function HomeView({
                 hug.mutate();
               }}
               disabled={hug.isPending}
-              className="sn-pill h-[62px] flex-col gap-1 rounded-[24px] px-2 text-[13px] sm:h-[48px] sm:flex-row sm:gap-2 sm:rounded-full sm:text-[15px]"
+              className="sn-pill relative h-[62px] flex-col gap-1 overflow-visible rounded-[24px] px-2 text-[13px] sm:h-[48px] sm:flex-row sm:gap-2 sm:rounded-full sm:text-[15px]"
             >
+              {christmas.active && <SnowCap variant="button" />}
               <Heart size={18} strokeWidth={1.9} />
               Send Hug
             </button>
             <button
               onClick={() => openSheet("add-note")}
-              className="sn-pill h-[62px] flex-col gap-1 rounded-[24px] px-2 text-[13px] sm:h-[48px] sm:flex-row sm:gap-2 sm:rounded-full sm:text-[15px]"
+              className="sn-pill relative h-[62px] flex-col gap-1 overflow-visible rounded-[24px] px-2 text-[13px] sm:h-[48px] sm:flex-row sm:gap-2 sm:rounded-full sm:text-[15px]"
             >
+              {christmas.active && <SnowCap variant="corner-right" className="-top-[5px] right-2 h-[11px] w-[48%]" />}
               <SquarePen size={17} strokeWidth={1.9} />
               Leave Note
             </button>
             <button
               onClick={() => openSheet("add-memory")}
-              className="sn-pill h-[62px] flex-col gap-1 rounded-[24px] px-2 text-[13px] sm:h-[48px] sm:flex-row sm:gap-2 sm:rounded-full sm:text-[15px]"
+              className="sn-pill relative h-[62px] flex-col gap-1 overflow-visible rounded-[24px] px-2 text-[13px] sm:h-[48px] sm:flex-row sm:gap-2 sm:rounded-full sm:text-[15px]"
             >
+              {christmas.active && <SnowCap variant="corner-left" className="-top-[5px] left-2 h-[11px] w-[46%]" />}
               <Plus size={18} strokeWidth={2} />
               Add Memory
             </button>
@@ -269,7 +295,8 @@ export function HomeView({
                   <h3 className="font-serif text-[21px] font-semibold leading-tight text-sn-navy sm:text-[24px]">
                     Remote Photo Booth
                   </h3>
-                  <span className="sn-pill mt-5 h-11 self-start px-5 text-[14.5px]">
+                  <span className="sn-pill relative mt-5 h-11 self-start overflow-visible px-5 text-[14.5px]">
+                    {christmas.active && <SnowCap variant="button" />}
                     Enter booth
                     <ArrowRight
                       size={17}
@@ -336,7 +363,8 @@ export function HomeView({
                   <h3 className="font-serif text-[21px] font-semibold leading-tight text-sn-navy sm:text-[24px]">
                     Remote Photo Booth
                   </h3>
-                  <span className="sn-pill mt-5 h-11 self-start px-5 text-[14.5px]">
+                  <span className="sn-pill relative mt-5 h-11 self-start overflow-visible px-5 text-[14.5px]">
+                    {christmas.active && <SnowCap variant="button" />}
                     Enter booth
                     <ArrowRight
                       size={17}
@@ -361,7 +389,11 @@ export function HomeView({
                   : `${daysLeft} ${daysLeft === 1 ? "day" : "days"} to go`}
               </span>
               <div className="relative mt-4">
-                <ExcitedCat className="pointer-events-none absolute bottom-[30px] right-[44px] hidden w-[100px] select-none @min-[340px]:block @min-[440px]:right-[48px] @min-[440px]:w-[124px]" />
+                <div className="absolute bottom-[30px] right-[44px] z-10 hidden w-[100px] @min-[340px]:block @min-[440px]:right-[48px] @min-[440px]:w-[124px]">
+                  <SnowflakeCatPlay active={christmas.active} className="w-full">
+                    <ExcitedCat className="w-full select-none" />
+                  </SnowflakeCatPlay>
+                </div>
                 <div
                   className="relative h-[38px] rounded-full bg-[#ebeaf2] shadow-[inset_0_1px_3px_rgba(100,108,160,0.18)]"
                   role="progressbar"
@@ -409,11 +441,15 @@ export function HomeView({
         {/* ───── Upcoming moments ───── */}
         <section className="lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="sn-label">Soon</h2>
+            <div className="flex items-center gap-2.5">
+              <h2 className="sn-label">Soon</h2>
+              {christmas.active && <GoldenJingleBells className="h-10 w-12" />}
+            </div>
             <button
               onClick={() => setTab("calendar")}
-              className="sn-pill relative z-10 h-9 px-4 text-[14px]"
+              className="sn-pill relative z-10 h-9 overflow-visible px-4 text-[14px]"
             >
+              {christmas.active && <SnowCap variant="bit" className="left-[22%] w-[48%]" />}
               Calendar
               <ArrowRight size={16} strokeWidth={2} />
             </button>
@@ -447,8 +483,9 @@ export function HomeView({
               )}
               <button
                 onClick={() => openSheet("add-event")}
-                className="sn-pill h-11 w-full px-5 text-[14.5px] sm:w-auto"
+                className="sn-pill relative h-11 w-full overflow-visible px-5 text-[14.5px] sm:w-auto"
               >
+                {christmas.active && <SnowCap variant="corner-left" className="-top-[5px] left-2 h-[11px] w-[42%]" />}
                 <Plus size={17} strokeWidth={2} />
                 Add moment
               </button>
@@ -566,11 +603,13 @@ function Person({
   name,
   city,
   portrait,
+  santaHat = false,
 }: {
   side: "left" | "right";
   name: string;
   city: string;
   portrait: string;
+  santaHat?: boolean;
 }) {
   const right = side === "right";
   const wiggle = useAnimationControls();
@@ -592,7 +631,7 @@ function Person({
             transition: { duration: 0.5, ease: "easeInOut" },
           });
         }}
-        className="sn-float shrink-0 rounded-[22px] outline-none focus-visible:ring-2 focus-visible:ring-[#94b2f6]"
+        className="sn-float relative shrink-0 overflow-visible rounded-[22px] outline-none focus-visible:ring-2 focus-visible:ring-[#94b2f6]"
         style={{ animationDelay: right ? "-2.1s" : "0s" }}
       >
         <ChibiTile
@@ -600,6 +639,13 @@ function Person({
           alt={name}
           className="h-[96px] w-[84px] @min-[420px]:h-[110px] @min-[420px]:w-[96px] @min-[570px]:h-[128px] @min-[570px]:w-[112px]"
         />
+        {santaHat && (
+          <EditorialSantaHat
+            className={`pointer-events-none absolute -top-5 z-20 h-11 w-13 sm:-top-6 sm:h-12 sm:w-14 ${
+              right ? "-right-2.5 rotate-[14deg]" : "-left-2.5 -scale-x-100 -rotate-[14deg]"
+            }`}
+          />
+        )}
       </motion.button>
       <div className="min-w-0">
         <div className="font-serif text-[24px] font-semibold leading-tight text-sn-navy @min-[570px]:text-[27px]">

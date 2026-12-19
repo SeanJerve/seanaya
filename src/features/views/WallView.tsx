@@ -11,6 +11,8 @@ import { motion, AnimatePresence, useMotionValue } from "framer-motion";
 import { format } from "date-fns";
 import { useLongPress } from "@/hooks/useLongPress";
 import { LongPressModal } from "@/components/ui/LongPressModal";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 
 type Note = {
   id: string;
@@ -61,6 +63,7 @@ function getSeededCoords(id: string) {
 export function WallView({ relationshipId }: { relationshipId: string }) {
   const qc = useQueryClient();
   const { openSheet, confirm } = useAppStore();
+  const christmas = useChristmasTheme();
   const { user } = useUser();
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -277,7 +280,8 @@ export function WallView({ relationshipId }: { relationshipId: string }) {
         })()}
 
         {nothing ? (
-          <div className="sn-card mx-auto my-6 flex max-w-[460px] flex-col items-center px-8 pb-9 pt-6 text-center">
+          <div className="sn-card relative mx-auto my-6 flex max-w-[460px] flex-col items-center overflow-visible px-8 pb-9 pt-6 text-center">
+            {christmas.active && <SnowCap variant="wide" />}
             <img src="/lily1.webp" alt="" aria-hidden className="w-[120px] -rotate-6 select-none" />
             <div className="mt-2 font-serif text-[22px] font-semibold text-sn-navy">Nothing pinned this month</div>
             <p className="mt-1.5 text-[14.5px] leading-relaxed text-sn-muted">
@@ -400,8 +404,9 @@ export function WallView({ relationshipId }: { relationshipId: string }) {
       {/* FAB */}
       <button
         {...longPressProps}
-        className="sn-fab-dock sn-pill h-12 px-5 text-[15px]"
+        className="sn-fab-dock sn-pill h-12 overflow-visible px-5 text-[15px]"
       >
+        {christmas.active && <SnowCap variant="button" />}
         <Plus size={16} /> New note
       </button>
 

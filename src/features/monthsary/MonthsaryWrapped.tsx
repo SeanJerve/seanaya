@@ -8,6 +8,21 @@ import { useRelationship } from "@/hooks/useRelationship";
 import { X, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { getMonthsaryDetails, getOrdinal } from "./monthsary-utils";
+import { isDecemberChapter } from "@/lib/seasonal-utils";
+import { ChristmasSnowCanvas } from "@/components/christmas/ChristmasSnowCanvas";
+import { ChristmasLightsBar } from "@/components/christmas/ChristmasLightsBar";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import {
+  CandyCaneIcon,
+  ChristmasBauble,
+  ChristmasStockingIcon,
+  EditorialSantaHat,
+  GingerbreadCookie,
+  GoldenJingleBells,
+  HolidayWashiTape,
+  MinimalistSnowman,
+} from "@/components/christmas/ChristmasStickers";
+import { SnowflakeCatPlay } from "@/components/christmas/SnowflakeCatPlay";
 
 type Pet = {
   id: string;
@@ -178,7 +193,7 @@ function getChapterLetter(
     return `Happy 5th monthsary, ${nameB}. 5 months together, and even through all the misunderstandings and fights we've had along the way, we always find our way back to each other. Thank you for staying patient with me, for never giving up on us, and for making every single day worth it. No matter the distance or the rough days, I'll always keep choosing you. I love you so much!`;
   }
   if (monthNum === 6) {
-    return `Half a year of us, happy 6th monthsary! 6 months together of laughter, patience, and building our own little world. Thank you for being my safest place and my favorite person every single day.`;
+    return `Happy 6th monthsary, ${nameB}, and merry first Christmas together. Six months and half a year of us, and I still feel so lucky that I get to spend all of it with you. Thank you for every quiet day, every laugh, every little memory we have kept here, and for staying by my side through all the ups and downs. Celebrating this season with you makes everything feel warmer, even from afar. Here is to many more months and Christmases together. I love you so much!`;
   }
   if (monthNum >= 12 && monthNum % 12 === 0) {
     const years = Math.floor(monthNum / 12);
@@ -223,6 +238,7 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
     milestoneDateISO,
     daysTogether,
   } = details;
+  const isChristmasChapter = isDecemberChapter(activeMonth, startISO);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -658,12 +674,20 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
         {!reducedMotion && (
           <canvas
             ref={canvasRef}
-            className="pointer-events-none absolute inset-0 z-30"
+            className="pointer-events-none absolute inset-0 z-[16]"
             style={{ width: "100%", height: "100%" }}
           />
         )}
         <AmbientBlobs />
         <BackgroundSparkles />
+        <ChristmasSnowCanvas active={isChristmasChapter} variant="wrapped" />
+
+        {/* Draping warm fairy lights on Slide 0 & Slide 5 for Christmas Edition */}
+        {isChristmasChapter && (currentSlide === 0 || currentSlide === 5) && (
+          <div className="pointer-events-none absolute inset-x-0 top-[74px] z-[25] mx-auto max-w-[760px] px-2 sm:top-[76px]">
+            <ChristmasLightsBar />
+          </div>
+        )}
 
         {/* Progress + close */}
         <div className="relative z-40 mx-auto flex w-full max-w-[720px] flex-col gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -688,9 +712,10 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
             })}
           </div>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5" onClick={(e) => e.stopPropagation()}>
-              <span className="sn-label">
-                {ordinal} monthsary · {milestoneShortDate}
+            <div className="flex items-center gap-2.5 min-w-0" onClick={(e) => e.stopPropagation()}>
+              <span className="sn-label whitespace-nowrap">
+                {ordinal} monthsary
+                <span className="hidden sm:inline"> · {milestoneShortDate}</span>
               </span>
               {currentMaxMonth > 1 && (
                 <div className="inline-flex items-center gap-0.5 rounded-full border border-white/75 bg-white/55 px-1.5 py-0.5 text-[11px] font-semibold text-sn-navy backdrop-blur-sm">
@@ -740,6 +765,18 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
           <AnimatePresence mode="wait">
             {currentSlide === 0 && (
               <motion.div key={`s0-${activeMonth}`} {...slideMotion} className="flex w-full flex-col items-center">
+                {isChristmasChapter && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15, duration: 0.4 }}
+                    className="relative mb-3 inline-flex items-center gap-2 overflow-visible rounded-full border border-white/85 bg-white/75 px-4 py-1.5 text-[12px] font-semibold tracking-[0.04em] text-[#246340] shadow-xs backdrop-blur-sm"
+                  >
+                    <SnowCap variant="pill" />
+                    <CandyCaneIcon className="h-6 w-5 shrink-0" />
+                    <span>Christmas Edition · {milestoneShortDate}</span>
+                  </motion.div>
+                )}
                 <motion.h1
                   variants={sentenceVariants}
                   initial="hidden"
@@ -810,14 +847,34 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                   <span className="font-serif text-[28px] text-sn-ink">days</span>
                 </div>
                 <div className="mt-1 text-[15px] text-sn-muted">since {startLabel}</div>
-                <div className="mt-10 flex items-start justify-center gap-14">
-                  <div>
+                {isChristmasChapter && (
+                  <div className="mt-5 flex items-center justify-center gap-3">
+                    <CandyCaneIcon className="h-10 w-9 rotate-[-8deg]" />
+                    <ChristmasBauble color="red" className="h-9 w-8" />
+                  </div>
+                )}
+                <div className={`${isChristmasChapter ? "mt-5 gap-5" : "mt-10 gap-14"} flex items-start justify-center`}>
+                  <div
+                    className={
+                      isChristmasChapter
+                        ? "sn-card relative min-w-[132px] overflow-visible px-5 pb-4 pt-5"
+                        : ""
+                    }
+                  >
+                    {isChristmasChapter && <SnowCap variant="compact" />}
                     <div className="font-serif text-[40px] font-semibold leading-none text-sn-navy tabular-nums">
                       {stats?.hugsCount ?? 0}
                     </div>
                     <div className="mt-2 text-[14px] text-sn-ink">hugs sent</div>
                   </div>
-                  <div>
+                  <div
+                    className={
+                      isChristmasChapter
+                        ? "sn-card relative min-w-[132px] overflow-visible px-5 pb-4 pt-5"
+                        : ""
+                    }
+                  >
+                    {isChristmasChapter && <SnowCap variant="compact" />}
                     <div className="font-serif text-[40px] font-semibold leading-none text-sn-navy tabular-nums">
                       {stats?.notes.length ?? 0}
                     </div>
@@ -846,8 +903,11 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                         initial={{ opacity: 0, y: 16, rotate: 0 }}
                         animate={{ opacity: 1, y: 0, rotate: rot }}
                         transition={{ delay: 0.1 * idx, duration: 0.4 }}
-                        className="w-[42%] max-w-[132px] rounded-[3px] bg-white p-2 pb-3 shadow-[0_16px_30px_-16px_rgba(50,70,150,0.6)] sm:w-[23%]"
+                        className="relative w-[42%] max-w-[132px] rounded-[3px] bg-white p-2 pb-3 shadow-[0_16px_30px_-16px_rgba(50,70,150,0.6)] sm:w-[23%]"
                       >
+                        {isChristmasChapter && (
+                          <HolidayWashiTape className="absolute -top-2 left-1/2 z-10 h-3.5 w-11 -translate-x-1/2 rotate-[-3deg]" />
+                        )}
                         <div className="aspect-square w-full overflow-hidden bg-[#eef3fe]">
                           {m.cover_url ? (
                             <img
@@ -920,6 +980,13 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                       />
                     );
                   })}
+                  {isChristmasChapter && (
+                    <>
+                      <MinimalistSnowman className="pointer-events-none absolute -bottom-2 left-[16%] h-18 w-16 rotate-[-6deg]" />
+                      <GingerbreadCookie className="pointer-events-none absolute -top-2 right-[16%] h-18 w-16 rotate-[8deg]" />
+                      <ChristmasStockingIcon className="pointer-events-none absolute -bottom-1 right-[16%] h-16 w-14 rotate-[6deg]" />
+                    </>
+                  )}
                 </div>
                 {featuredNote && (
                   <p className="sn-hand mt-4 max-w-[420px] line-clamp-2 text-[19px] leading-snug text-sn-ink">
@@ -931,7 +998,12 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
 
             {currentSlide === 4 && (
               <motion.div key="s4" {...slideMotion} className="flex w-full flex-col items-center">
-                <h2 className={title}>{pets.length ? `Our ${pets.length} cats` : "Our cats"}</h2>
+                <div className="relative inline-flex items-center">
+                  <h2 className={title}>{pets.length ? `Our ${pets.length} cats` : "Our cats"}</h2>
+                  {isChristmasChapter && (
+                    <EditorialSantaHat className="absolute -right-9 -top-5 h-9 w-12 rotate-[12deg]" />
+                  )}
+                </div>
                 {petNames && <div className="mt-1 text-[15px] text-sn-muted">{petNames}</div>}
                 {pets.length > 0 ? (
                   <div className="mt-10 flex flex-wrap items-start justify-center gap-8">
@@ -943,19 +1015,26 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                         transition={{ delay: 0.12 * idx }}
                         className="flex flex-col items-center"
                       >
-                        <div className="h-24 w-24 overflow-hidden rounded-full border-[3px] border-white bg-[#e6ecfc] shadow-[0_12px_24px_-12px_rgba(50,70,150,0.55)]">
-                          {pet.photos?.[0] ? (
-                            <img src={pet.photos[0]} alt={pet.name} className="h-full w-full object-cover" />
-                          ) : (
-                            <img src="/art/cat-peek.webp" alt="" className="h-full w-full scale-150 object-contain pt-4" />
-                          )}
-                        </div>
+                        <SnowflakeCatPlay
+                          active={isChristmasChapter}
+                          intervalMs={4600 + idx * 1400}
+                        >
+                          <div className="h-24 w-24 overflow-hidden rounded-full border-[3px] border-white bg-[#e6ecfc] shadow-[0_12px_24px_-12px_rgba(50,70,150,0.55)]">
+                            {pet.photos?.[0] ? (
+                              <img src={pet.photos[0]} alt={pet.name} className="h-full w-full object-cover" />
+                            ) : (
+                              <img src="/art/cat-peek.webp" alt="" className="h-full w-full scale-150 object-contain pt-4" />
+                            )}
+                          </div>
+                        </SnowflakeCatPlay>
                         <span className="mt-2.5 font-serif text-[18px] font-semibold text-sn-navy">{pet.name}</span>
                       </motion.div>
                     ))}
                   </div>
                 ) : (
-                  <img src="/art/cats-cloud.webp" alt="" className="mt-8 w-[220px]" />
+                  <SnowflakeCatPlay active={isChristmasChapter} className="mt-8" intervalMs={4400}>
+                    <img src="/art/cats-cloud.webp" alt="" className="w-[220px]" />
+                  </SnowflakeCatPlay>
                 )}
               </motion.div>
             )}
@@ -982,7 +1061,20 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                   ))}
                 </div>
                 {/* The letter: the one thing on paper */}
-                <div className="sn-card mt-7 w-full rotate-[-0.6deg] p-6 text-left">
+                <div
+                  className={`sn-card relative mt-8 w-full rotate-[-0.6deg] overflow-visible p-6 pt-7 text-left ${
+                    isChristmasChapter
+                      ? "shadow-[0_18px_40px_-18px_rgba(246,211,139,0.55),var(--shadow-panel)]"
+                      : ""
+                  }`}
+                >
+                  {isChristmasChapter && <SnowCap variant="wide" />}
+                  {isChristmasChapter && (
+                    <>
+                      <GoldenJingleBells className="pointer-events-none absolute -top-7 left-3 z-20 h-12 w-14" />
+                      <CandyCaneIcon className="pointer-events-none absolute -top-6 right-3 z-20 h-14 w-11 rotate-[12deg]" />
+                    </>
+                  )}
                   <p className="font-serif text-[20px] font-semibold text-sn-navy">Dearest {nameB},</p>
                   <p className="mt-2 text-[15px] leading-relaxed text-sn-ink">
                     {getChapterLetter(activeMonth, ordinal, monthWord, daysTogether, nameB)}
@@ -994,7 +1086,11 @@ export function MonthsaryWrapped({ relationshipId }: { relationshipId: string })
                     <RotateCcw size={16} strokeWidth={1.9} />
                     Replay
                   </button>
-                  <button onClick={closeMonthsary} className="sn-pill h-12 flex-[2] text-[15px]">
+                  <button
+                    onClick={closeMonthsary}
+                    className="sn-pill relative h-12 flex-[2] overflow-visible text-[15px]"
+                  >
+                    {isChristmasChapter && <SnowCap variant="button" />}
                     Continue
                   </button>
                 </div>

@@ -6,6 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { hashPin, isAnniversaryMatch, pinStorage, type Slot } from "./pin-utils";
 import { PinKeypad } from "./PinKeypad";
 import { getCurrentMonthsaryNumber, getOrdinal } from "@/features/monthsary/monthsary-utils";
+import { ChristmasSnowCanvas } from "@/components/christmas/ChristmasSnowCanvas";
+import { EditorialSantaHat } from "@/components/christmas/ChristmasStickers";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 import { useAppStore } from "@/features/app/store";
 import { ART } from "@/components/seanaya/art";
 import { useCoupleNames } from "@/hooks/useCouple";
@@ -207,6 +210,7 @@ function BackgroundSparkles() {
  *     auth uid via the claim_slot RPC — so a phone switch just re-claims.
  */
 export function PinGate({ children }: { children: React.ReactNode }) {
+  const christmas = useChristmasTheme();
   const [stage, setStage] = useState<Stage>("loading");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -771,6 +775,9 @@ export function PinGate({ children }: { children: React.ReactNode }) {
         </button>
       )}
 
+      {/* Whisper-quiet December snow on the lock screen */}
+      <ChristmasSnowCanvas active={christmas.active} variant="pingate" />
+
       {/* Render Lily Confettis Canvas Overlay */}
       {stage === "partner-name" && (
         <canvas
@@ -1132,10 +1139,10 @@ export function PinGate({ children }: { children: React.ReactNode }) {
 
         {stage === "unlock" && (
           <Screen key="unlock">
-            <CouplePortraits />
+            <CouplePortraits christmasActive={christmas.active} />
             <Title wordmark title="Enter your PIN" />
             <div className="mt-9">
-              <PinKeypad value={pin} onChange={setPin} onComplete={tryUnlock} />
+              <PinKeypad value={pin} onChange={setPin} onComplete={tryUnlock} snowy={christmas.active} />
             </div>
             <p className="sn-hand mt-7 text-center text-[19px] leading-snug text-[#646d93]">
               forgot it? your partner can set a new one in Settings
@@ -1209,22 +1216,32 @@ function Title({
   );
 }
 /** Both of you, side by side, on the lock screen. */
-function CouplePortraits() {
+function CouplePortraits({ christmasActive = false }: { christmasActive?: boolean }) {
   const { me, partner, slot } = useCoupleNames();
   const [a, b] = slot === "a" ? [me, partner] : [partner, me];
   return (
-    <div className="mb-6 flex items-end justify-center">
-      <img
-        src={ART.seanChibi}
-        alt={a}
-        className="h-[84px] w-[74px] -rotate-6 rounded-[20px] border-[3px] border-white object-cover shadow-[0_10px_22px_-12px_rgba(86,104,176,0.6)]"
-      />
+    <div className="mb-6 flex items-end justify-center pt-3">
+      <div className="relative">
+        <img
+          src={ART.seanChibi}
+          alt={a}
+          className="h-[84px] w-[74px] -rotate-6 rounded-[20px] border-[3px] border-white object-cover shadow-[0_10px_22px_-12px_rgba(86,104,176,0.6)]"
+        />
+        {christmasActive && (
+          <EditorialSantaHat className="pointer-events-none absolute -left-2.5 -top-5 z-20 h-10 w-12 -scale-x-100 -rotate-[16deg]" />
+        )}
+      </div>
       <img src={ART.clayHeart} alt="" aria-hidden className="z-10 -mx-3 mb-1 h-9 w-9 select-none" />
-      <img
-        src={ART.ayaChibi}
-        alt={b}
-        className="h-[84px] w-[74px] rotate-6 rounded-[20px] border-[3px] border-white object-cover shadow-[0_10px_22px_-12px_rgba(86,104,176,0.6)]"
-      />
+      <div className="relative">
+        <img
+          src={ART.ayaChibi}
+          alt={b}
+          className="h-[84px] w-[74px] rotate-6 rounded-[20px] border-[3px] border-white object-cover shadow-[0_10px_22px_-12px_rgba(86,104,176,0.6)]"
+        />
+        {christmasActive && (
+          <EditorialSantaHat className="pointer-events-none absolute -right-2.5 -top-5 z-20 h-10 w-12 rotate-[16deg]" />
+        )}
+      </div>
     </div>
   );
 }

@@ -29,6 +29,8 @@ import { toast } from "sonner";
 import { uploadImage } from "@/lib/storage";
 import { motion, AnimatePresence } from "framer-motion";
 import { LongPressModal } from "@/components/ui/LongPressModal";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 
 type AlbumPage = {
   id: string;
@@ -127,6 +129,7 @@ export function MemoriesView({ relationshipId }: { relationshipId: string }) {
   }, [currentPageIdx, isOpen, showPageSearch]);
   const qc = useQueryClient();
   const { confirm, setTab } = useAppStore();
+  const christmas = useChristmasTheme();
   const couple = useCoupleNames();
   const coverNames =
     couple.slot === "a" ? [couple.me, couple.partner] : [couple.partner, couple.me];
@@ -651,14 +654,15 @@ export function MemoriesView({ relationshipId }: { relationshipId: string }) {
         <div className="absolute bottom-[20%] -right-20 w-96 h-96 rounded-full bg-blue-200/15 blur-[100px]" />
       </div>
 
-      <motion.div
-        whileHover={{ scale: 1.01, rotate: 0.5 }}
-        whileTap={{ scale: 0.99 }}
-        onClick={() => setIsOpen(true)}
-        // Same size as an open page, so opening the book doesn't change its size.
-        style={{ width: PAGE_WIDTH }}
-        className="group relative z-10 flex aspect-[1/1.4] cursor-pointer select-none flex-col justify-between overflow-hidden rounded-[10px_28px_28px_10px] bg-[linear-gradient(160deg,#bccdf6_0%,#a3b9f0_55%,#aec2f3_100%)] p-10 text-center shadow-[0_30px_60px_-30px_rgba(50,70,150,0.7),inset_0_1px_0_rgba(255,255,255,0.6)]"
-      >
+      <div className="relative z-10" style={{ width: PAGE_WIDTH }}>
+        {christmas.active && <SnowCap variant="corner-left" className="z-20" />}
+        <motion.div
+          whileHover={{ scale: 1.01, rotate: 0.5 }}
+          whileTap={{ scale: 0.99 }}
+          onClick={() => setIsOpen(true)}
+          // Same size as an open page, so opening the book doesn't change its size.
+          className="group relative flex aspect-[1/1.4] w-full cursor-pointer select-none flex-col justify-between overflow-hidden rounded-[10px_28px_28px_10px] bg-[linear-gradient(160deg,#bccdf6_0%,#a3b9f0_55%,#aec2f3_100%)] p-10 text-center shadow-[0_30px_60px_-30px_rgba(50,70,150,0.7),inset_0_1px_0_rgba(255,255,255,0.6)]"
+        >
         {/* cloth spine */}
         <div className="absolute inset-y-0 left-0 w-[22px] bg-[linear-gradient(90deg,rgba(31,42,92,0.18),rgba(31,42,92,0.04))]" />
         <div className="absolute inset-y-0 left-[22px] w-px bg-white/40" />
@@ -680,6 +684,7 @@ export function MemoriesView({ relationshipId }: { relationshipId: string }) {
           </h2>
         </div>
       </motion.div>
+      </div>
       <p className="relative z-10 mt-5 text-[14.5px] text-sn-muted">Tap the album to open it</p>
     </div>
   );
@@ -726,7 +731,8 @@ export function MemoriesView({ relationshipId }: { relationshipId: string }) {
     return (
       <div className="mx-auto flex w-full max-w-[432px] select-none flex-col items-center px-4 pb-[calc(48px+env(safe-area-inset-bottom))] pt-2">
         {/* ── Page navigation: two tiers, like the sticker book ── */}
-        <div className="sn-card relative z-20 w-full p-3">
+        <div className="sn-card relative z-20 w-full overflow-visible p-3">
+          {christmas.active && <SnowCap variant="corner-right" />}
           {/* Row 1: back to cover, page title (tap to rename), find + add */}
           <div className="flex items-center gap-2">
             <button

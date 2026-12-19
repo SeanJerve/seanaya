@@ -29,6 +29,9 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/features/app/store";
 import { getOrdinal, resolveMemoryMonthsaryNumber } from "@/features/monthsary/monthsary-utils";
+import { EditorialSnowflake } from "@/components/christmas/ChristmasStickers";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 import { toast } from "sonner";
 import { LongPressModal } from "@/components/ui/LongPressModal";
 import { LevelPath, LEVEL_ROW } from "./LevelPath";
@@ -144,6 +147,7 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
     setSelectedDay(null);
   };
   const { openSheet, confirm, openMonthsary } = useAppStore();
+  const christmas = useChristmasTheme();
   const [showLongPressInfo, setShowLongPressInfo] = useState(false);
   const [isTimelineOpen, setIsTimelineOpen] = useState(true);
   const [isFullscreenTimeline, setIsFullscreenTimeline] = useState(false);
@@ -515,7 +519,8 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
   return (
     <div className="mx-auto max-w-[640px] space-y-[18px] px-4 pb-44 pt-5 sm:px-6 lg:grid lg:max-w-[1186px] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-[18px] lg:space-y-0">
       {/* Calendar section */}
-      <section className="sn-glass p-5 sm:p-6 lg:col-start-1">
+      <section className="sn-glass relative overflow-visible p-5 sm:p-6 lg:col-start-1">
+        {christmas.active && <SnowCap variant="wide" />}
         <div className="flex items-center justify-between">
           <button
             onClick={() => setCursor(subMonths(cursor, 1))}
@@ -553,6 +558,8 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
             const isToday = isSameDay(d, today);
             const inMonth = isSameMonth(d, cursor);
             const isSelected = !!selectedDay && isSameDay(selectedDay, d);
+            const isDec19 = christmas.isDecember && inMonth && d.getMonth() === 11 && d.getDate() === 19;
+            const isDec25 = christmas.isDecember && inMonth && d.getMonth() === 11 && d.getDate() === 25;
             // Moment days glow softly; today keeps its clay heart instead.
             const glow = hasEvent && !isToday && inMonth;
 
@@ -564,16 +571,25 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
                 onClick={() => setSelectedDay(isSelected ? null : d)}
                 aria-pressed={hasEvent ? isSelected : undefined}
                 aria-label={
-                  hasEvent
-                    ? `${format(d, "MMMM d")}, ${dayEventCount} ${dayEventCount === 1 ? "moment" : "moments"}`
-                    : format(d, "MMMM d")
+                  isDec25
+                    ? `${format(d, "MMMM d")}, Christmas Day`
+                    : isDec19
+                      ? `${format(d, "MMMM d")}, 6th Monthsary`
+                      : hasEvent
+                        ? `${format(d, "MMMM d")}, ${dayEventCount} ${dayEventCount === 1 ? "moment" : "moments"}`
+                        : format(d, "MMMM d")
                 }
                 className={`relative aspect-square flex items-center justify-center rounded-full transition-transform touch-manipulation disabled:cursor-default ${dayPhoto && !isToday ? "overflow-hidden" : ""}
                   ${!inMonth ? "opacity-30" : ""}
                   ${isToday ? "" : "hover:scale-105"}
                   ${glow ? "sn-moment-day" : ""}
+                  ${isDec25 && !isToday ? "bg-[#eef5f0]/75 ring-1 ring-[#84a58f]/60" : ""}
+                  ${isDec19 && !isToday ? "ring-1 ring-[#d6a85a]/70" : ""}
                   ${isSelected ? "outline-2 outline-offset-2 outline-[#ec7aa4]/75" : ""}`}
-                title={dayPhoto?.title ?? undefined}
+                title={
+                  dayPhoto?.title ??
+                  (isDec25 ? "Christmas Day" : isDec19 ? "6th Monthsary" : undefined)
+                }
               >
                 {dayPhoto?.url && inMonth && (
                   <>
@@ -603,6 +619,20 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
 
                 {hasEvent && isToday && (
                   <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-hug z-10 shadow-[0_0_4px_var(--hug)]" />
+                )}
+
+                {isDec19 && (
+                  <EditorialSnowflake className="pointer-events-none absolute right-0.5 top-0.5 z-20 h-2.5 w-2.5 text-[#c79545]" />
+                )}
+
+                {isDec25 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-1 z-20 flex items-center gap-[2px]"
+                  >
+                    <span className="h-[4px] w-[4px] rounded-full bg-[#5d7d6a]" />
+                    <span className="h-[4px] w-[4px] rounded-full bg-[#c45c6e]" />
+                  </span>
                 )}
               </button>
             );
@@ -646,7 +676,9 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
       </section>
 
       {/* Collapsible Memories Timeline Section */}
-      <section className="sn-glass relative overflow-hidden p-5 sm:p-6 lg:col-start-2 lg:row-start-1">
+      <div className="relative lg:col-start-2 lg:row-start-1">
+        {christmas.active && <SnowCap variant="corner-right" className="z-20" />}
+        <section className="sn-glass relative overflow-hidden p-5 sm:p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h2 className="sn-label">Timeline</h2>
@@ -689,7 +721,8 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
 
         {isTimelineOpen && renderSearchNav()}
         {isTimelineOpen && renderTimeline()}
-      </section>
+        </section>
+      </div>
 
       {/* Consistent Stacked Floating Action Buttons at bottom right */}
       <div className="sn-fab-dock flex flex-col-reverse gap-2.5 items-end justify-end pointer-events-none lg:items-start">
@@ -701,8 +734,9 @@ export function CalendarView({ relationshipId }: { relationshipId: string }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               onClick={() => setIsExpanded(true)}
-              className="pointer-events-auto sn-pill h-12 px-5 text-[15px] shadow-[0_14px_30px_-12px_rgba(60,90,200,0.7)]"
+              className="pointer-events-auto sn-pill relative h-12 overflow-visible px-5 text-[15px] shadow-[0_14px_30px_-12px_rgba(60,90,200,0.7)]"
             >
+              {christmas.active && <SnowCap variant="button" />}
               <Plus size={16} /> Add
             </motion.button>
           ) : (

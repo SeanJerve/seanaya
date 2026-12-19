@@ -17,6 +17,8 @@ import { Lightbox } from "@/lib/Lightbox";
 import { useLongPress } from "@/hooks/useLongPress";
 import { LongPressModal } from "@/components/ui/LongPressModal";
 import { useUser } from "@/hooks/useUser";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 
 type StickerPage = {
   id: string;
@@ -147,6 +149,7 @@ function DraggableSticker({
 export function StickersView({ relationshipId }: { relationshipId: string }) {
   const qc = useQueryClient();
   const { openSheet, confirm, setActiveStickerPageId, activeStickerPageId } = useAppStore();
+  const christmas = useChristmasTheme();
   const boardRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -353,7 +356,8 @@ export function StickersView({ relationshipId }: { relationshipId: string }) {
   return (
     <div className="relative mx-auto flex min-h-[calc(100vh-140px)] w-full max-w-[640px] flex-col overflow-x-clip select-none px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+9rem)] sm:px-6 lg:max-w-[1186px] lg:flex-row lg:items-start lg:gap-8">
       {/* ── Sticker Book Pages Navigation (Floating Glass Pill Layout) ── */}
-      <div className="sn-card relative z-20 flex shrink-0 flex-col gap-3 p-4 lg:w-[400px]">
+      <div className="sn-card relative z-20 flex shrink-0 flex-col gap-3 overflow-visible p-4 lg:w-[400px]">
+        {christmas.active && <SnowCap variant="corner-left" />}
         {showPageSearch && (
           <div className="flex items-center gap-2 border-b border-white/20 pb-3">
             <input
@@ -480,6 +484,8 @@ export function StickersView({ relationshipId }: { relationshipId: string }) {
 
       {/* ── Center Sticker Sheet Container ── */}
       <div className="relative flex min-h-[500px] w-full flex-1 select-none items-center justify-center bg-transparent py-4 lg:py-0">
+        <div className="relative w-full max-w-[520px]">
+          {christmas.active && <SnowCap variant="corner-right" className="z-20" />}
         <AnimatePresence mode="wait">
           <motion.div
             key={activePage?.id || "empty"}
@@ -488,7 +494,7 @@ export function StickersView({ relationshipId }: { relationshipId: string }) {
             animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, rotate: 2, y: -15 }}
             transition={{ type: "spring", damping: 20, stiffness: 130 }}
-            className={`relative w-full max-w-[520px] aspect-[1/1.4] rounded-[32px] border border-white/60 overflow-hidden flex flex-col justify-between ${activeBg.bgClass}`}
+            className={`relative w-full aspect-[1/1.4] rounded-[32px] border border-white/60 overflow-hidden flex flex-col justify-between ${activeBg.bgClass}`}
             onClick={() => setSelectedStickerId(null)}
           >
             {loadingPages || loadingStickers ? (
@@ -581,6 +587,7 @@ export function StickersView({ relationshipId }: { relationshipId: string }) {
             )}
           </motion.div>
         </AnimatePresence>
+        </div>
       </div>
 
       {/* ── Floating Add Sticker Button ── */}
@@ -588,8 +595,9 @@ export function StickersView({ relationshipId }: { relationshipId: string }) {
         <>
           <button
             {...longPressProps}
-            className="sn-fab-dock sn-pill h-12 px-5 text-[15px]"
+            className="sn-fab-dock sn-pill h-12 overflow-visible px-5 text-[15px]"
           >
+            {christmas.active && <SnowCap variant="button" />}
             <Plus size={16} /> Add sticker
           </button>
 

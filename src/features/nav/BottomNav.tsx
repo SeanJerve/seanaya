@@ -6,6 +6,8 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { RoamingPet } from "./pets/RoamingPet";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 
 const ICON = { size: 23, strokeWidth: 1.55 } as const;
 const TABS: { key: TabKey; label: string; icon: React.ReactNode; dotKinds?: string[] }[] = [
@@ -26,6 +28,7 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode; dotKinds?: stri
 
 export function BottomNav({ relationshipId }: { relationshipId?: string }) {
   const { tab, setTab, activeRoamingPetIds, isPetVisible } = useAppStore();
+  const christmas = useChristmasTheme();
   const { list } = useNotifications(relationshipId, { live: true });
 
   // Query details of all active roaming pets
@@ -73,6 +76,20 @@ export function BottomNav({ relationshipId }: { relationshipId?: string }) {
 
         {/* ── Navbar Menu Capsule ── */}
         <div className="relative z-30 flex h-[64px] w-full items-center justify-between rounded-full border border-white/95 bg-[linear-gradient(180deg,rgba(244,245,254,0.92),rgba(236,239,252,0.9))] px-2.5 shadow-[inset_0_1px_0_#fff,0_20px_40px_-22px_rgba(70,88,168,0.55),0_2px_8px_rgba(120,138,204,0.12)] backdrop-blur-2xl sm:h-[70px] sm:px-4">
+          {/* Unified navbar container snow drifts along the top edge */}
+          {christmas.active && (
+            <>
+              <span className="pointer-events-none absolute -top-[6px] left-[6%] z-20 block w-[24%]">
+                <SnowCap variant="bit" className="!static !left-0 !top-0 h-[12px] !w-full" />
+              </span>
+              <span className="pointer-events-none absolute -top-[5px] left-[41%] z-20 block w-[18%]">
+                <SnowCap variant="bit" className="!static !left-0 !top-0 h-[10px] !w-full" />
+              </span>
+              <span className="pointer-events-none absolute -top-[6px] right-[7%] z-20 block w-[22%]">
+                <SnowCap variant="bit" className="!static !left-0 !top-0 h-[11px] !w-full" />
+              </span>
+            </>
+          )}
           {showPets &&
             roamingPets.map((p, idx) => (
               <RoamingPet

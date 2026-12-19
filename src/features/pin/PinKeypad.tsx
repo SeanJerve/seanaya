@@ -1,6 +1,15 @@
 import { useEffect, useRef } from "react";
 import { motion, useIsPresent } from "framer-motion";
 import { Delete } from "lucide-react";
+import { SnowCap } from "@/components/christmas/SnowCap";
+
+// Deterministic keypad digits that get organic snow bits (no flicker on re-render)
+const SNOWY_KEYS: Record<string, string> = {
+  "1": "left-[14%] w-[56%]",
+  "4": "left-[28%] w-[52%]",
+  "7": "left-[18%] w-[54%]",
+  "9": "left-[26%] w-[54%]",
+};
 
 interface Props {
   value: string;
@@ -8,13 +17,14 @@ interface Props {
   onChange: (next: string) => void;
   onComplete?: (val: string) => void;
   bottomAction?: React.ReactNode;
+  snowy?: boolean;
 }
 
 /**
  * PIN pad. Round liquid-glass keys (the app-wide `sn-pill` key style),
  * navy numerals, filled dots for entered digits.
  */
-export function PinKeypad({ value, length = 4, onChange, onComplete, bottomAction }: Props) {
+export function PinKeypad({ value, length = 4, onChange, onComplete, bottomAction, snowy = false }: Props) {
   const press = (d: string) => {
     if (value.length >= length) return;
     const next = value + d;
@@ -79,7 +89,7 @@ export function PinKeypad({ value, length = 4, onChange, onComplete, bottomActio
 
       <div className="grid grid-cols-3 gap-x-5 gap-y-4">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-          <KeyButton key={d} onClick={() => press(d)}>
+          <KeyButton key={d} onClick={() => press(d)} snowClass={snowy ? SNOWY_KEYS[d] : undefined}>
             {d}
           </KeyButton>
         ))}
@@ -97,14 +107,23 @@ export function PinKeypad({ value, length = 4, onChange, onComplete, bottomActio
   );
 }
 
-function KeyButton({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+function KeyButton({
+  children,
+  onClick,
+  snowClass,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  snowClass?: string;
+}) {
   return (
     <motion.button
       whileTap={{ scale: 0.92 }}
       onClick={onClick}
-      className="sn-pill sn-icon-btn h-[72px] w-[72px] text-[28px] tabular-nums text-sn-navy"
+      className="sn-pill sn-icon-btn relative h-[72px] w-[72px] overflow-visible text-[28px] tabular-nums text-sn-navy"
       style={{ fontWeight: 400 }}
     >
+      {snowClass && <SnowCap variant="bit" className={snowClass} />}
       {children}
     </motion.button>
   );

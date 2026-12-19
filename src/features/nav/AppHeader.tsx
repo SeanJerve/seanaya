@@ -8,6 +8,9 @@ import { useAppStore } from "@/features/app/store";
 import { useCoupleNames } from "@/hooks/useCouple";
 import { chibiFor } from "@/components/seanaya/art";
 import { burstHearts } from "@/components/seanaya/HeartBurst";
+import { EditorialSnowflake } from "@/components/christmas/ChristmasStickers";
+import { SnowCap } from "@/components/christmas/SnowCap";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 
 const SUBTITLES: Record<string, string> = {
   Home: "another day, another page in our story",
@@ -31,6 +34,7 @@ export function AppHeader({
   const qc = useQueryClient();
   const { openSheet } = useAppStore();
   const { me: userName, partner } = useCoupleNames();
+  const christmas = useChristmasTheme();
 
   const hug = useMutation({
     mutationFn: async () => {
@@ -54,6 +58,20 @@ export function AppHeader({
 
   const actions = (
     <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      {christmas.isDecember && (
+        <button
+          type="button"
+          onClick={christmas.toggle}
+          className={`sn-pill sn-icon-btn h-11 w-11 sm:h-[52px] sm:w-[52px] ${
+            christmas.active ? "sn-active" : "opacity-70"
+          }`}
+          aria-pressed={christmas.active}
+          aria-label={christmas.active ? "Turn off snow and lights" : "Turn on snow and lights"}
+          title={christmas.active ? "Snow & lights on" : "Snow & lights off"}
+        >
+          <EditorialSnowflake className="h-[20px] w-[20px]" />
+        </button>
+      )}
       <button
         onClick={(e) => {
           if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([30, 70]);
@@ -61,25 +79,29 @@ export function AppHeader({
           hug.mutate();
         }}
         disabled={hug.isPending}
-        className="sn-pill sn-icon-btn h-11 w-11 sm:h-[52px] sm:w-[52px]"
+        className="sn-pill sn-icon-btn relative h-11 w-11 overflow-visible sm:h-[52px] sm:w-[52px]"
         aria-label="Send a hug"
         title="Send a warm hug"
       >
+        {christmas.active && <SnowCap variant="bit" className="left-[18%] w-[56%]" />}
         <Heart size={21} strokeWidth={1.9} />
       </button>
 
-      <button
-        onClick={() => openSheet("settings")}
-        className="h-11 w-11 overflow-hidden rounded-full border-[3px] border-white shadow-[var(--shadow-pill)] transition active:scale-95 sm:h-[52px] sm:w-[52px]"
-        aria-label="Account and settings"
-        title="Account & Settings"
-      >
-        <img
-          src={chibiFor(userName)}
-          alt=""
-          className="h-full w-full scale-[1.3] object-cover object-[50%_62%]"
-        />
-      </button>
+      <div className="relative inline-flex">
+        <button
+          onClick={() => openSheet("settings")}
+          className="h-11 w-11 overflow-hidden rounded-full border-[3px] border-white shadow-[var(--shadow-pill)] transition active:scale-95 sm:h-[52px] sm:w-[52px]"
+          aria-label="Account and settings"
+          title="Account & Settings"
+        >
+          <img
+            src={chibiFor(userName)}
+            alt=""
+            className="h-full w-full scale-[1.3] object-cover object-[50%_62%]"
+          />
+        </button>
+        {christmas.active && <SnowCap variant="bit" className="left-[24%] w-[54%]" />}
+      </div>
     </div>
   );
 

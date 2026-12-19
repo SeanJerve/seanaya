@@ -30,6 +30,9 @@ import { HugOverlay } from "@/features/panels/HugOverlay";
 import { WorkInProgress, LOCK_PARTNER_B } from "./WorkInProgress";
 import { useUser } from "@/hooks/useUser";
 import { HeartBurstLayer } from "@/components/seanaya/HeartBurst";
+import { ChristmasSnowCanvas } from "@/components/christmas/ChristmasSnowCanvas";
+import { ChristmasBackdrop, type BackdropVariant } from "@/components/christmas/ChristmasBackdrop";
+import { useChristmasTheme } from "@/lib/seasonal-utils";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { MonthsaryWrapped } from "@/features/monthsary/MonthsaryWrapped";
 import { bootTheme } from "@/lib/theme";
@@ -113,6 +116,7 @@ function Inner() {
   const { data: rel, isLoading, isError, refetch } = useRelationship();
   const { user } = useUser();
   const { tab, sheet, isMonthsaryOpen } = useAppStore();
+  const christmas = useChristmasTheme();
   const qc = useQueryClient();
 
   const currentRelId = rel?.id;
@@ -366,9 +370,24 @@ function Inner() {
     } as const
   )[tab];
 
+  const backdropForTab: Record<string, BackdropVariant> = {
+    home: "tree",
+    calendar: "snowman",
+    memories: "gingerbread",
+    wall: "stocking",
+    stickers: "gingerbread",
+    pet: "bells",
+  };
+
   return (
     <div className="min-h-[100dvh] w-full seanaya-bg flex relative overflow-x-clip">
       {tab !== "photobooth" && <SkyBackdrop />}
+      {tab !== "photobooth" && (
+        <ChristmasBackdrop
+          variant={backdropForTab[tab] ?? "tree"}
+          active={christmas.active}
+        />
+      )}
 
       <div className="relative z-10 mx-auto flex w-full min-w-0 max-w-[1500px]">
 
@@ -427,6 +446,7 @@ function Inner() {
 
       <HugOverlay relationshipId={relId} />
       <HeartBurstLayer />
+      <ChristmasSnowCanvas active={christmas.active && tab !== "photobooth"} variant="global" />
       <ConfirmDialog />
       <MonthsaryWrapped relationshipId={relId} />
     </div>
